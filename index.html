@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jag Sandhu</title>
-  <link rel="stylesheet" href="style.css?v=20261127a">
+  <link rel="stylesheet" href="style.css?v=20261201a">
   <!-- maths, and colour for code blocks -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
@@ -17,24 +17,89 @@
     <div class="intro-text">
       <h1>Jag Sandhu</h1>
       <p>Data analytics · AI</p>
-      <span class="hint">click the sphere to explore</span>
+      <span class="hint">click the sphere to enter</span>
     </div>
   </div>
   <a id="about-link" href="#/about">About me</a>
 
-  <!-- 2. THE MIND MAP (drawn by script.js) -->
+  <!-- 2. ABOUT ME: the first page after the globe. Edit the facts here; the bottom part is about.md -->
+  <section id="home" aria-hidden="true">
+    <main class="home">
+      <header class="home-top">
+        <p class="kicker">Data analytics · AI</p>
+        <h1>Jag Sandhu</h1>
+        <p class="headline">Data analyst who turns messy, high-stakes data into results people can trust and act on.</p>
+        <p class="looking">Looking for a junior or graduate data analyst role, anywhere in the UK.</p>
+        <nav class="buttons">
+          <a class="btn primary" href="Jagmeet_Sandhu_CV.pdf" target="_blank" rel="noopener">Download CV</a>
+          <a class="btn" href="https://www.linkedin.com/in/jagmeet-sandhu-data/" target="_blank" rel="noopener">LinkedIn</a>
+          <a class="btn" href="mailto:jagmeet.k.sandhu1@gmail.com">Email</a>
+        </nav>
+      </header>
+
+      <section class="wins" aria-label="What I've achieved">
+        <article><b>6,000+</b><span>athlete samples screened</span>
+          <p>Rebuilt an unfinished analysis for UK Anti-Doping into a validated Python pipeline that King's College London's anti-doping lab still uses. It screens 6,000+ athlete samples so experts review only the few that two models agree on.</p></article>
+        <article><b>0.78 <small>vs 0.02</small></b><span>average precision</span>
+          <p>Ranked 99 known doping cases far above chance: average precision 0.78 vs 0.02.</p></article>
+        <article><b>~15</b><span>variables, delivered on time</span>
+          <p>Delivered about 15 new variables in R for regulatory submissions on a clinical trial contract, on time, each checked against independent reference data.</p></article>
+        <article><b>34% → 3%</b><span>explained, not assumed</span>
+          <p>Showed that a fall in severe US road accidents from 34% to 3% was a change of data supplier, not safer roads (7.7 million records).</p></article>
+      </section>
+
+      <section class="can">
+        <div>
+          <h2>What I can do for you</h2>
+          <p class="tools"><span>Python</span><span>SQL</span><span>R</span><span>Excel</span><span>Power BI</span><span>Databricks</span><span>MLflow</span></p>
+          <ul>
+            <li>Careful quality checks</li>
+            <li>Plain-English reporting for non-technical people</li>
+            <li>Machine learning, with deep learning and RAG in progress</li>
+          </ul>
+        </div>
+        <div>
+          <h2>Education</h2>
+          <p>MSc Applied Bioinformatics (Distinction), King's College London</p>
+        </div>
+      </section>
+
+      <section class="doors" aria-label="Explore">
+        <a href="#/models" class="door models">
+          <span class="door-title">Models</span>
+          <span>My portfolio: what each project found, the problem it solves, and the code.</span>
+          <span class="go">Open →</span>
+        </a>
+        <a href="#/notes" class="door notes">
+          <span class="door-title">Notes</span>
+          <span>My study notes, used by around 200 learners moving into data.</span>
+          <span class="go">Open →</span>
+        </a>
+      </section>
+
+      <section id="about-more" class="about-more"></section>
+      <p class="home-foot"><a href="#/">← Back to the globe</a></p>
+    </main>
+  </section>
+
+  <!-- 3. THE MIND MAPS: Models or Notes (drawn by script.js) -->
+  <nav id="mode-switch" aria-label="Maps">
+    <a href="#/models" data-mode="models">Models</a>
+    <a href="#/notes" data-mode="notes">Notes</a>
+  </nav>
+  <p id="mode-note"></p>
   <svg id="map" preserveAspectRatio="xMidYMid meet"></svg>
-  <p id="map-hint">Click a title to open its mini map · hover to see what connects · scroll to zoom, drag to move · click the centre sphere to go back</p>
+  <p id="map-hint">Click a title to open it · scroll to zoom, drag to move · click the centre sphere to go back to About me</p>
   <div id="zoom" aria-label="Zoom">
     <button id="zoom-in" type="button" title="Zoom in">+</button>
     <button id="zoom-out" type="button" title="Zoom out">−</button>
     <button id="zoom-fit" type="button" title="Show everything">⤢</button>
   </div>
 
-  <!-- 2b. PHONE VIEW: the same map as a numbered list (small screens only) -->
+  <!-- 3b. PHONE VIEW: the same map as a list (small screens only) -->
   <nav id="index" aria-label="Contents"></nav>
 
-  <!-- 3. THE READER (full-screen chapter or project page) -->
+  <!-- 4. THE READER (full-screen chapter or project page) -->
   <section id="reader" aria-hidden="true">
     <header class="reader-bar">
       <button id="back" type="button">← Map</button>
@@ -48,8 +113,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-  <script src="orb.js?v=20261127a"></script>
-  <script src="script.js?v=20261127a"></script>
+  <script src="orb.js?v=20261201a"></script>
+  <script src="script.js?v=20261201a"></script>
 
   <!-- visitor stats (GoatCounter): counts every chapter and project page, not just the first load -->
   <script>

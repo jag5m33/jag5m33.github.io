@@ -502,8 +502,164 @@
   },
   "projects": [
     {
+      "id": "dope",
+      "label": "Anti-doping anomaly detection",
+      "sub": "MSc project, with UK Anti-Doping",
+      "result": "Rebuilt an unfinished analysis for UK Anti-Doping into a validated Python pipeline that King's College London's anti-doping lab still uses. It screens 6,000+ athlete samples so experts review only the few that two models agree on. It ranked 99 known doping cases far above chance: average precision 0.78 vs 0.02.",
+      "problem": "Experts can't review every athlete sample by hand. UK Anti-Doping and the lab need a short list of the samples most worth a closer look.",
+      "did": [
+        "Merged 4 datasets from 6 lab platforms",
+        "Traced suspicious results to lab kit and batches, not athletes",
+        "Fixed an error in the WADA score formula",
+        "Signed off by UK Anti-Doping's Head of Results; peer-reviewed poster at the Manfred Donike Workshop, Cologne"
+      ],
+      "tools": [
+        "Python"
+      ],
+      "private": "The code and data are confidential, so there is no public repository.",
+      "models": []
+    },
+    {
+      "id": "elec",
+      "label": "GB electricity demand anomalies",
+      "repo": "jag5m33/py_elec_grid_anomaly",
+      "branch": "main",
+      "summary": "Finding half-hours when GB national electricity demand (NESO, 2018–2023) is unusually high or low for its time of day and week. MSTL strips out the normal daily and weekly pattern; then two unsupervised detectors look for rows that don't fit: an isolation forest (how quickly a row can be cut off from the rest) and PCA (how badly a row rebuilds from a few components). Runs are tracked in MLflow.",
+      "uses": [
+        "descriptive",
+        "distributions",
+        "profiling",
+        "vartypes",
+        "cleaning",
+        "features",
+        "autocorr",
+        "isoforest",
+        "pca",
+        "dbworkspace",
+        "dbnotebooks",
+        "dbpyspark",
+        "dbfunctions",
+        "dbjobs"
+      ],
+      "code": [
+        "notebooks/eda.ipynb",
+        "src/mstl.py",
+        "src/isolation_forest.py",
+        "src/pca.py",
+        "notebooks/model.ipynb"
+      ],
+      "results": [],
+      "models": [
+        {
+          "id": "elec-mstl",
+          "label": "MSTL baseline",
+          "topic": "autocorr",
+          "summary": "Splits half-hourly demand into trend + daily pattern + weekly pattern + residual. What's left (the residual) is demand the normal patterns can't explain.",
+          "points": [
+            "Periods 48 (one day of half-hours) and 336 (one week)",
+            "robust=True so big events (Covid, Christmas) don't bend the 'normal' pattern",
+            "The residuals feed the anomaly detector"
+          ],
+          "code": [
+            "src/mstl.py",
+            "notebooks/model.ipynb"
+          ]
+        },
+        {
+          "id": "elec-iso",
+          "label": "Isolation forest",
+          "topic": "isoforest",
+          "summary": "Flags half-hours that are quick to isolate with random splits, i.e. unusual compared with the bulk of the data. Lower score = more anomalous.",
+          "points": [
+            "100 trees, 256 rows per tree, contamination='auto' (cutoff at a score of −0.50)",
+            "70 / 15 / 15 split; train and validation flag almost the same share (27.1% vs 27.7%), so it's stable",
+            "The score distribution has no clear gap between normal and odd rows, so 'auto' flags far too many: next step is choosing the cutoff",
+            "Logged in MLflow: settings, train vs validation metrics, the score plot and the model"
+          ],
+          "code": [
+            "src/isolation_forest.py",
+            "notebooks/model.ipynb"
+          ],
+          "metrics": {
+            "columns": [
+              "Split",
+              "Rows",
+              "Flagged"
+            ],
+            "rows": [
+              [
+                "Train",
+                "73,617",
+                "27.06%"
+              ],
+              [
+                "Validation",
+                "15,775",
+                "27.70%"
+              ]
+            ]
+          }
+        },
+        {
+          "id": "elec-pca",
+          "label": "PCA reconstruction",
+          "topic": "pca",
+          "summary": "Compresses each row to a few principal components and rebuilds it. Normal rows rebuild well; odd rows don't, and the rebuild error is the anomaly score. Higher error = more anomalous.",
+          "points": [
+            "Features standardised first (scaler fitted on train only), since PCA chases variance",
+            "8 components keep 93.3% of the variance",
+            "Cutoff = the 99th percentile of the train errors, so every split is judged by the same line",
+            "Flags about 1% on train, validation and test alike, so it's stable"
+          ],
+          "metrics": {
+            "columns": [
+              "Split",
+              "Rows",
+              "Flagged"
+            ],
+            "rows": [
+              [
+                "Train",
+                "73,617",
+                "1.00%"
+              ],
+              [
+                "Validation",
+                "15,775",
+                "1.15%"
+              ],
+              [
+                "Test",
+                "15,776",
+                "1.02%"
+              ]
+            ]
+          },
+          "code": [
+            "src/pca.py",
+            "notebooks/model.ipynb"
+          ]
+        }
+      ],
+      "result": "Picks out Christmas, bank holidays and the Beast from the East in 105,168 half-hourly records of GB electricity demand.",
+      "problem": "Which days did Great Britain's electricity demand behave unusually, beyond its normal daily and weekly pattern? This helps grid planners spot and explain unusual demand.",
+      "did": [
+        "Loaded 105,168 half-hourly NESO demand records (2018 to 2023)",
+        "Removed the daily and weekly cycles with MSTL",
+        "Flagged unusual days with isolation forest",
+        "Rebuilt it as a scheduled Databricks pipeline, with PySpark data checks and MLflow tracking"
+      ],
+      "tools": [
+        "Databricks",
+        "PySpark",
+        "Spark SQL",
+        "Python",
+        "MLflow"
+      ]
+    },
+    {
       "id": "acc",
-      "label": "US Accidents",
+      "label": "US road accident severity",
       "repo": "jag5m33/py_acc",
       "branch": "main",
       "summary": "Which weather, time-of-day and road features predict whether a US road accident will be severe? 7.7 million accidents, staged EDA, feature engineering, decision tree and XGBoost classifiers, error analysis, and a Power BI dashboard.",
@@ -652,11 +808,27 @@
           ],
           "code": []
         }
+      ],
+      "result": "Showed that a fall in severe US road accidents from 34% to 3% was a change of data supplier, not safer roads. XGBoost then predicts severe accidents with F1 0.79 and PR-AUC 0.87 (vs a 0.34 baseline), using only data known before the crash.",
+      "problem": "Which weather, time and road features predict a severe accident? The answer helps road authorities target warnings and resources.",
+      "did": [
+        "Cleaned 7.7 million records in Python and SQL, removing 3,581 duplicates",
+        "Split the data by supplier and found the grading change behind the drop",
+        "Trained a decision tree and XGBoost on pre-crash data only",
+        "Built a three-page Power BI dashboard"
+      ],
+      "tools": [
+        "Python",
+        "pandas",
+        "scikit-learn",
+        "XGBoost",
+        "SQL",
+        "Power BI"
       ]
     },
     {
       "id": "legal",
-      "label": "Legal Clause NLP",
+      "label": "Legal clause classification",
       "repo": "jag5m33/py_legal_data",
       "branch": "main",
       "summary": "Classify contract clauses into 100 types (LEDGAR / LexGLUE). Regex cleaning, spaCy lemmatisation, stop words and TF-IDF with n-grams are run once and saved; then two models train on the same features: multiclass softmax logistic regression and Complement Naive Bayes. One shared evaluator scores every model the same way. Error analysis shows most mistakes are near-synonym labels.",
@@ -784,130 +956,51 @@
             "notebooks/models.ipynb"
           ]
         }
+      ],
+      "result": "Sorts contract clauses into 100 types with a test macro F1 of 0.82 (accuracy 0.87). Most remaining errors are near-identical labels, such as Governing Laws vs Applicable Laws.",
+      "problem": "Reading contracts clause by clause is slow. A model that labels each clause makes contracts faster to search and review.",
+      "did": [
+        "Used LEDGAR: 80,000 clauses from SEC filings, 100 clause types",
+        "Built TF-IDF features, then trained logistic regression and Naive Bayes",
+        "Scored with macro F1, because some clause types are rare (23 examples vs 3,167)",
+        "Tracked every run in MLflow and traced errors back to label noise"
+      ],
+      "tools": [
+        "Python",
+        "spaCy",
+        "scikit-learn",
+        "MLflow",
+        "SHAP"
       ]
     },
     {
-      "id": "elec",
-      "label": "GB Grid Anomalies",
-      "repo": "jag5m33/py_elec_grid_anomaly",
-      "branch": "main",
-      "summary": "Finding half-hours when GB national electricity demand (NESO, 2018–2023) is unusually high or low for its time of day and week. MSTL strips out the normal daily and weekly pattern; then two unsupervised detectors look for rows that don't fit: an isolation forest (how quickly a row can be cut off from the rest) and PCA (how badly a row rebuilds from a few components). Runs are tracked in MLflow.",
-      "uses": [
-        "descriptive",
-        "distributions",
-        "profiling",
-        "vartypes",
-        "cleaning",
-        "features",
-        "autocorr",
-        "isoforest",
-        "pca",
-        "dbworkspace",
-        "dbnotebooks",
-        "dbpyspark",
-        "dbfunctions",
-        "dbjobs"
+      "id": "sqlcases",
+      "label": "SQL case studies",
+      "tag": "CURRENTLY BUILDING",
+      "result": "Querying complex, multi-table datasets in SQL through the 8 Week SQL Challenge case studies.",
+      "problem": "Each case study is a business asking real questions of its data: customers, orders, spend and loyalty.",
+      "did": [
+        "Joins across several related tables",
+        "Aggregations with GROUP BY and HAVING",
+        "CASE WHEN, CTEs and window functions for ranking and running totals"
       ],
-      "code": [
-        "notebooks/eda.ipynb",
-        "src/mstl.py",
-        "src/isolation_forest.py",
-        "src/pca.py",
-        "notebooks/model.ipynb"
+      "tools": [
+        "SQL"
       ],
-      "results": [],
-      "models": [
-        {
-          "id": "elec-mstl",
-          "label": "MSTL baseline",
-          "topic": "autocorr",
-          "summary": "Splits half-hourly demand into trend + daily pattern + weekly pattern + residual. What's left (the residual) is demand the normal patterns can't explain.",
-          "points": [
-            "Periods 48 (one day of half-hours) and 336 (one week)",
-            "robust=True so big events (Covid, Christmas) don't bend the 'normal' pattern",
-            "The residuals feed the anomaly detector"
-          ],
-          "code": [
-            "src/mstl.py",
-            "notebooks/model.ipynb"
-          ]
-        },
-        {
-          "id": "elec-iso",
-          "label": "Isolation forest",
-          "topic": "isoforest",
-          "summary": "Flags half-hours that are quick to isolate with random splits, i.e. unusual compared with the bulk of the data. Lower score = more anomalous.",
-          "points": [
-            "100 trees, 256 rows per tree, contamination='auto' (cutoff at a score of −0.50)",
-            "70 / 15 / 15 split; train and validation flag almost the same share (27.1% vs 27.7%), so it's stable",
-            "The score distribution has no clear gap between normal and odd rows, so 'auto' flags far too many: next step is choosing the cutoff",
-            "Logged in MLflow: settings, train vs validation metrics, the score plot and the model"
-          ],
-          "code": [
-            "src/isolation_forest.py",
-            "notebooks/model.ipynb"
-          ],
-          "metrics": {
-            "columns": [
-              "Split",
-              "Rows",
-              "Flagged"
-            ],
-            "rows": [
-              [
-                "Train",
-                "73,617",
-                "27.06%"
-              ],
-              [
-                "Validation",
-                "15,775",
-                "27.70%"
-              ]
-            ]
-          }
-        },
-        {
-          "id": "elec-pca",
-          "label": "PCA reconstruction",
-          "topic": "pca",
-          "summary": "Compresses each row to a few principal components and rebuilds it. Normal rows rebuild well; odd rows don't, and the rebuild error is the anomaly score. Higher error = more anomalous.",
-          "points": [
-            "Features standardised first (scaler fitted on train only), since PCA chases variance",
-            "8 components keep 93.3% of the variance",
-            "Cutoff = the 99th percentile of the train errors, so every split is judged by the same line",
-            "Flags about 1% on train, validation and test alike, so it's stable"
-          ],
-          "metrics": {
-            "columns": [
-              "Split",
-              "Rows",
-              "Flagged"
-            ],
-            "rows": [
-              [
-                "Train",
-                "73,617",
-                "1.00%"
-              ],
-              [
-                "Validation",
-                "15,775",
-                "1.15%"
-              ],
-              [
-                "Test",
-                "15,776",
-                "1.02%"
-              ]
-            ]
-          },
-          "code": [
-            "src/pca.py",
-            "notebooks/model.ipynb"
-          ]
-        }
-      ]
+      "models": []
+    },
+    {
+      "id": "wadarag",
+      "label": "WADA Code assistant",
+      "tag": "COMING NEXT",
+      "soon": true,
+      "result": "A question-answering assistant for the World Anti-Doping Code, built with retrieval-augmented generation (RAG).",
+      "tools": [
+        "Python",
+        "LLMs",
+        "RAG"
+      ],
+      "models": []
     }
   ],
   "mlops": {
@@ -958,5 +1051,9 @@
         "what": "Experiment tracking like MLflow, but hosted online with shared dashboards; common in deep learning."
       }
     ]
+  },
+  "models": {
+    "label": "Models",
+    "note": "Always building: new projects are added as I finish them."
   }
 }

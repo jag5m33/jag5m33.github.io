@@ -1,18 +1,19 @@
 /* =====================================================================
    Jag Sandhu — portfolio
-   orb → spider-web map → full-screen chapters and project pages
+   globe → About me (the "hire me" page) → Models | Notes → pages
 
-   Content lives in two places, so you rarely touch this file:
-     data.json        the map: notes (left half), projects + models (right half)
+   Content lives in a few places, so you rarely touch this file:
+     index.html       the About page facts (headline, achievement cards, skills)
+     about.md         the bottom of the About page (how I work, outside data)
+     data.json        the maps: projects (result, problem, what I did, tools) and notes
      notes/<id>.md    one chapter per topic, written in Markdown
 
-   The map is a ring of MINI MIND MAPS around me (the sphere in the centre):
-     - one mini map per subject (Statistics, Linear algebra, SQL, Databricks ...):
-       the subject in the middle, its chapters around it, numbered in reading order
-     - a Models map: projects in the middle ring, the models I built around them
-     - an MLOps map, and an AI engineering map: deep learning so far, the rest "coming soon"
-     - dashed threads join a model or project to the chapters it uses
-       (they light up when you hover)
+   Two maps share one drawing:
+     - Models (#/models): my projects round the sphere; each opens a short panel
+       that leads to GitHub
+     - Notes (#/notes): a mini mind map per subject (Statistics ... Databricks),
+       plus AI engineering and MLOps. Chapters show "Used in my projects", so the
+       notes lead into the models (not the other way round)
    Scroll to zoom, drag to move, click a subject to zoom into its mini map.
    ===================================================================== */
 
@@ -71,12 +72,11 @@ const ready = fetch("data.json", { cache: "no-cache" }).then(r => r.json()).then
   }
   index(data.tree, "centre", 1);
 
-  // the Models mini map: projects round a "Models" hub, each project's models round it
-  byId.models = { id: "models", label: "Models", type: "hub", parent: "centre", depth: 1, projects: data.projects };
+  // the Models map: projects round the centre (each project's models stay hidden; they open from its page)
   data.projects.forEach(p => {
-    p.type = "project"; p.parent = "models"; p.depth = 2;
+    p.type = "project"; p.parent = "centre"; p.depth = 1;
     byId[p.id] = p;
-    (p.models || []).forEach(m => { m.type = "model"; m.parent = p.id; m.depth = 3; m.project = p; byId[m.id] = m; });
+    (p.models || []).forEach(m => { m.type = "model"; m.parent = p.id; m.depth = 2; m.project = p; byId[m.id] = m; });
   });
 
   if (data.mlops) {                 // MLOps: its own mini map, tools round the hub
@@ -91,10 +91,23 @@ const ready = fetch("data.json", { cache: "no-cache" }).then(r => r.json()).then
     index(a.children, a.id, 2);
   }
 
-  // round the ring, anticlockwise from the right: Models, AI, the subjects in reading order, MLOps
-  clusters = [byId.models, ...(data.ai ? [data.ai] : []), ...data.tree, ...(data.mlops ? [data.mlops] : [])];
   return d;
 });
+
+// two maps share one drawing: "models" (the portfolio) and "notes" (the study notes)
+let mode = "notes";
+let active = new Set();          // the ids drawn in the current map
+function setMode(m) {
+  mode = m;
+  document.body.dataset.mode = m;
+  zoomedHub = null;
+  // round the ring, anticlockwise from the right
+  clusters = m === "models" ? [...data.projects]
+    : [...data.tree, ...(data.ai ? [data.ai] : []), ...(data.mlops ? [data.mlops] : [])];
+  active = new Set(["centre"]);
+  const add = n => { active.add(n.id); if (m === "notes") kids(n).forEach(add); };
+  clusters.forEach(add);
+}
 
 // ---------------------------------------------------------------------
 // ORB → MAP
@@ -102,8 +115,8 @@ const ready = fetch("data.json", { cache: "no-cache" }).then(r => r.json()).then
 async function enter() {
   if (mapOpen) return;
   await ready;
-  // the orb bursts, then shrinks into the map's centre node as the map opens
-  Orb.burst(centreOnScreen, () => openMap(true));
+  // the orb bursts, and the About page comes up as it fades
+  Orb.burst(() => null, () => go("#/about"));
 }
 intro.addEventListener("click", enter);
 intro.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); enter(); } });
@@ -120,52 +133,55 @@ const phone = () => window.innerWidth < 700;
 
 function openMap(animated) {
   mapOpen = true;
+  document.getElementById("mode-note").textContent = mode === "models" ? data.models.note : NOTES_LINE;
+  document.querySelectorAll("#mode-switch a").forEach(a => a.classList.toggle("on", a.dataset.mode === mode));
   document.body.classList.add("map-open");
   if (phone()) { buildIndex(); document.body.classList.add("list-mode"); return; }
   document.body.classList.remove("list-mode");
   build(animated);
 }
 
-// phone view: the web as a numbered list, same order and same links
+// phone view: the current map as a list, same order and same links
 function buildIndex() {
   const box = document.getElementById("index");
-  if (box.dataset.built) return;
+  if (box.dataset.built === mode) return;
   const list = items => items.map(n => n.children
     ? `<li class="group"><h3>${n.label}</h3><ol>${list(n.children)}</ol></li>`
     : `<li class="${n.soon ? "soon" : ""}"><a href="#/t/${n.id}"><span class="num">${n.num}</span>${n.label}${n.soon ? " <em>(coming up soon)</em>" : ""}</a></li>`).join("");
-  box.innerHTML = `
-    <header><button type="button" id="index-back">← Sphere</button><h1>Jag Sandhu</h1></header>
-    <section><h2>Notes</h2>${data.tree.map(t => `<h3 class="top">${t.label}</h3><ol>${list(t.children)}</ol>`).join("")}</section>
-    <section><h2>Projects</h2>${data.projects.map(p => `
-      <div class="proj"><a href="#/p/${p.id}"><strong>${p.label}</strong></a>
-        <span>${(p.models || []).map(m => `<a href="#/m/${m.id}">${m.label}${m.status ? ` (${m.status})` : ""}</a>`).join(" · ")}</span></div>`).join("")}</section>
-    ${data.mlops ? `<section><h2>${data.mlops.label}</h2><div class="proj ops"><a href="#/o/${data.mlops.id}"><strong>Tools</strong></a>
-        <span>${data.mlops.tools.map(t => `<a href="#/o/${t.id}">${t.label}${t.status ? ` (${t.status})` : ""}</a>`).join(" · ")}</span></div></section>` : ""}
-    ${data.ai ? `<section><h2>${data.ai.label}</h2><ol>${list(data.ai.children)}</ol></section>` : ""}`;
-  box.dataset.built = "1";
-  document.getElementById("index-back").onclick = closeMap;
+  const head = `<header><button type="button" id="index-back">← About me</button><h1>${mode === "models" ? "Models" : "Notes"}</h1></header>`;
+  if (mode === "models") {
+    box.innerHTML = head + `<p class="index-note">${data.models.note}</p>` + data.projects.map(p => `
+      <a class="proj-card${p.soon ? " soon" : ""}" href="#/p/${p.id}">
+        <strong>${p.label}</strong>${p.tag ? `<span class="tag">${p.tag.toLowerCase()}</span>` : ""}
+        <span>${p.result}</span></a>`).join("");
+  } else {
+    box.innerHTML = head + `<p class="index-note">${NOTES_LINE}</p>
+      ${data.tree.map(t => `<h3 class="top">${t.label}</h3><ol>${list(t.children)}</ol>`).join("")}
+      ${data.ai ? `<h3 class="top">${data.ai.label}</h3><ol>${list(data.ai.children)}</ol>` : ""}
+      ${data.mlops ? `<h3 class="top">${data.mlops.label}</h3><ol>${data.mlops.tools.map(t => `<li><a href="#/o/${t.id}">${t.label}${t.status ? ` <em>(${t.status})</em>` : ""}</a></li>`).join("")}</ol>` : ""}`;
+  }
+  box.dataset.built = mode;
+  document.getElementById("index-back").onclick = () => go("#/about");
+}
+const NOTES_LINE = "My study notes, used by around 200 learners moving into data.";
+
+// take the map off the screen (it is rebuilt when it is next opened)
+function clearMap() {
+  document.body.classList.remove("map-open", "list-mode");
+  map.innerHTML = "";
+  layers = null;
+  for (const k in view) delete view[k];
+  for (const k in edgeEls) delete edgeEls[k];
+  document.getElementById("index").dataset.built = "";
+  mapOpen = false;
 }
 
-function closeMap() {
-  if (document.body.classList.contains("list-mode")) {
-    document.body.classList.remove("map-open", "list-mode");
-    Orb.restore(null);
-    mapOpen = false;
-    return;
-  }
-  flyTo(home, 400);
-  setTimeout(() => {
-    const from = centreOnScreen();
-    document.body.classList.remove("map-open");
-    Orb.restore(from);                                  // the orb grows back out of the centre node
-    setTimeout(() => {
-      map.innerHTML = "";
-      layers = null;
-      for (const k in view) delete view[k];
-      for (const k in edgeEls) delete edgeEls[k];
-      mapOpen = false;
-    }, 700);
-  }, 420);
+// show the map for one mode, rebuilding it if the other one is up
+function showMap(m, animated) {
+  if (mapOpen && mode === m) return;
+  if (mapOpen) clearMap();
+  setMode(m);
+  openMap(animated);
 }
 
 // ---------------------------------------------------------------------
@@ -236,17 +252,12 @@ function layout() {
   return pos;
 }
 
-// tree edges, plus dashed threads from projects/models to the notes they use
+// the lines of the current map (notes lead into models from the note pages, not on the map)
 function edgeList() {
-  const out = [];
-  Object.values(byId).forEach(n => { if (n.id !== "centre" && n.parent) out.push({ from: n.parent, to: n.id, kind: n.type === "tool" || n.type === "ops" ? "tree ops" : "tree" }); });
-  ((data.mlops || {}).tools || []).forEach(t =>
-    (t.used || []).forEach(u => byId[u.project] && out.push({ from: t.id, to: u.project, kind: "cross tool" })));
-  data.projects.forEach(p => {
-    (p.uses || []).forEach(u => byId[u] && out.push({ from: u, to: p.id, kind: "cross" }));
-    (p.models || []).forEach(m => m.topic && byId[m.topic] && out.push({ from: m.topic, to: m.id, kind: "cross model" }));
+  return [...active].filter(id => id !== "centre").map(id => {
+    const n = byId[id];
+    return { from: n.parent, to: id, kind: n.type === "tool" || n.type === "ops" ? "tree ops" : "tree" };
   });
-  return out;
 }
 
 const labelText = n => n.type === "leaf" && n.num != null ? `${n.num}  ${n.short || n.label}`
@@ -317,12 +328,12 @@ function placeLabel(g, n, p, r) {
   t.removeAttribute("transform"); t.textContent = "";
   const hubLevel = n.depth === 1;
   if (n.type === "centre") {
-    const tip = el("title"); tip.textContent = "Jag Sandhu · click to go back";
+    const tip = el("title"); tip.textContent = "Back to About me";
     g.append(tip);                                         // name shows on hover; the web needs the space
   } else if (hubLevel) {
     t.setAttribute("x", 0); t.setAttribute("y", r + 30); t.setAttribute("text-anchor", "middle");
     t.textContent = n.label;
-    if (n.tag) {                                           // the AI map: a small "in progress" under its name
+    if (n.tag) {                                           // a small "in progress" / "coming next" under the name
       const s = el("tspan", { x: 0, dy: 26, class: "soon-tag" }); s.textContent = n.tag;
       t.append(s);
     }
@@ -365,8 +376,7 @@ function build(animated) {
   if (!layers) makeLayers();
   const pos = layout();
   drawWeb(pos);
-  const ids = Object.keys(byId);
-  const D = animated ? 1300 : 0;
+  const ids = [...active];
 
   // nodes start at the centre and fly out, inner rings first
   ids.forEach(id => {
@@ -385,7 +395,7 @@ function build(animated) {
     edgeEls[key] = path;
   });
 
-  home = fitBox(Object.keys(byId).filter(shown));
+  home = fitBox(ids.filter(shown));
   vb = { ...home };
   setVB();
   animate(animated ? 1300 : 0);
@@ -454,11 +464,11 @@ function setOpen(id, animated = true) {
     if (byId[k].depth > 1) placeLabel(v.el, byId[k], p, +v.el.dataset.r);        // spokes may have turned
   }
   drawWeb(pos);
-  home = fitBox(Object.keys(byId).filter(k => byId[k].depth <= 1));
+  home = fitBox([...active].filter(k => byId[k].depth <= 1));
   animate(animated ? MOVE_MS : 0);
   let box = home;
   if (id) {
-    const ids = Object.keys(byId).filter(k => hubOf(k) && hubOf(k).id === id);
+    const ids = [...active].filter(k => hubOf(k) && hubOf(k).id === id);
     const b = fitBox(ids, 60), k = Math.max(1, 1100 / b.w);        // small maps: don't zoom in too far
     box = { x: b.x - b.w * (k - 1) / 2, y: b.y - b.h * (k - 1) / 2, w: b.w * k, h: b.h * k };
   }
@@ -577,7 +587,7 @@ document.getElementById("zoom-fit").onclick = () => setOpen(null);
 // ---------------------------------------------------------------------
 function onNodeClick(id) {
   const n = byId[id];
-  if (n.type === "centre") return closeMap();
+  if (n.type === "centre") return go("#/about");
   if (n.type === "project") return go(`#/p/${id}`);
   if (n.type === "model") return go(`#/m/${id}`);
   if (n.type === "leaf") return go(`#/t/${id}`);
@@ -594,30 +604,55 @@ function zoomToMini(id) {
 
 
 // ---------------------------------------------------------------------
-// ROUTER: #/t/<topic>  #/p/<project>  #/m/<model>  #/o/<mlops tool>  (empty = map)
+// ROUTER
+//   (empty)     the globe
+//   #/about     the About page (the "hire me" page)
+//   #/models    the portfolio map      #/p/<project>  #/m/<model>
+//   #/notes     the study-notes map    #/t/<topic>    #/o/<mlops tool>
 // so the browser back button works and every page has its own link
 // ---------------------------------------------------------------------
 function go(hash) { if (location.hash === hash) route(); else location.hash = hash; }
+const homeEl = document.getElementById("home");
+
+function closeReader() {
+  reader.classList.remove("open");
+  reader.setAttribute("aria-hidden", "true");
+}
+function setHome(on) {
+  homeEl.classList.toggle("open", on);
+  homeEl.setAttribute("aria-hidden", on ? "false" : "true");
+  document.body.classList.toggle("home-open", on);
+}
 
 async function route() {
   await ready;
-  if (location.hash === "#/about") return showAbout();
-  const [, kind, id] = location.hash.match(/^#\/(t|p|m|o)\/(.+)$/) || [];
+  const h = location.hash;
 
-  if (!kind || !byId[id]) {
-    reader.classList.remove("open");
-    reader.setAttribute("aria-hidden", "true");
+  if (h === "" || h === "#" || h === "#/") {          // back to the globe
+    closeReader(); setHome(false);
+    if (mapOpen) clearMap();
+    if (document.getElementById("intro").classList.contains("away")) Orb.restore(null);
+    return;
+  }
+  if (!document.getElementById("intro").classList.contains("away")) Orb.hideNow();   // arrived by a link
+
+  if (h === "#/about") { closeReader(); setHome(true); homeEl.scrollTop = 0; return; }
+  setHome(false);
+
+  if (h === "#/models" || h === "#/notes") {
+    closeReader();
+    showMap(h.slice(2), true);
     return;
   }
 
-  if (!mapOpen) {                     // arrived straight from a link: skip the intro
-    Orb.hideNow();
-    openMap(false);
-  }
+  const [, kind, id] = h.match(/^#\/(t|p|m|o)\/(.+)$/) || [];
+  if (!kind || !byId[id]) return go("#/about");
 
+  showMap(kind === "p" || kind === "m" ? "models" : "notes", false);
   reader.classList.add("open");
   reader.setAttribute("aria-hidden", "false");
   document.getElementById("reader-scroll").scrollTop = 0;
+  document.getElementById("back").textContent = mode === "models" ? "← Models" : "← Notes";
 
   if (kind === "t") await showTopic(id);
   else if (kind === "m") showModel(id);
@@ -625,28 +660,22 @@ async function route() {
   else showProject(id);
 }
 
-// ABOUT ME page (#/about), written in about.md
-async function showAbout() {
-  if (!mapOpen) { Orb.hideNow(); openMap(false); }
-  reader.classList.add("open");
-  reader.setAttribute("aria-hidden", "false");
-  document.getElementById("reader-scroll").scrollTop = 0;
-  crumbs.innerHTML = `<span>About me</span>`;
-  paper.className = "paper";
-  paper.innerHTML = `<p class="muted">Loading…</p>`;
+// the bottom of the About page ("How I work", "Outside data") is written in about.md
+(async function loadAboutMore() {
+  const box = document.getElementById("about-more");
   try {
     const r = await fetch("about.md", { cache: "no-cache" });
     if (!r.ok) throw new Error(r.status);
-    paper.innerHTML = renderMarkdown(await r.text());
-  } catch (e) {
-    paper.innerHTML = `<h1>About me</h1><p>Couldn't load <code>about.md</code> (${e.message}).</p>`;
-  }
-}
+    const src = await r.text();
+    await ready;
+    box.innerHTML = renderMarkdown(src);
+  } catch (e) { box.innerHTML = ""; }
+})();
 document.getElementById("about-link").addEventListener("click", e => e.stopPropagation());
 
 window.addEventListener("hashchange", route);
-document.getElementById("back").onclick = () => go("#/");
-document.addEventListener("keydown", e => { if (e.key === "Escape" && reader.classList.contains("open")) go("#/"); });
+document.getElementById("back").onclick = () => go("#/" + mode);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && reader.classList.contains("open")) go("#/" + mode); });
 if (location.hash.length > 2) route();
 
 function trail(id) {
@@ -752,31 +781,40 @@ function renderMarkdown(src) {
 // ---------------------------------------------------------------------
 function showProject(id) {
   const p = byId[id];
-  crumbs.innerHTML = `<span>Projects</span><i>›</i><span>${p.label}</span>`;
+  crumbs.innerHTML = `<span>Models</span><i>›</i><span>${p.label}</span>`;
   paper.className = "paper project";
+  const more = (p.code || []).length || (p.results || []).length || p.metrics;
   paper.innerHTML = `
-    <p class="kicker">Project</p>
+    <p class="kicker">Project${p.sub ? ` · ${p.sub}` : ""}${p.tag ? ` · <span class="status">${p.tag.toLowerCase()}</span>` : ""}</p>
     <h1>${p.label}</h1>
-    <div class="tabs">
-      <button data-tab="overview" class="active">Overview</button>
-      <button data-tab="code">Code</button>
-      <button data-tab="results">Results</button>
-    </div>
-    <div class="tab-body"></div>`;
+    <div class="result"><span>Result</span><p>${p.result || p.summary || ""}</p></div>
+    ${p.problem ? `<h3>The problem</h3><p>${p.problem}</p>` : ""}
+    ${(p.did || []).length ? `<h3>What I did</h3><ul>${p.did.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
+    ${(p.tools || []).length ? `<h3>Tools</h3><p class="tools">${p.tools.map(t => `<span>${t}</span>`).join("")}</p>` : ""}
+    ${p.repo ? `<p class="gh"><a class="btn" href="https://github.com/${p.repo}" target="_blank" rel="noopener">See the code on GitHub ↗</a></p>`
+      : p.private ? `<p class="muted">${p.private}</p>` : ""}
+    ${(p.models || []).length ? `<h3>Models I built</h3>${p.models.map(m => `<a class="chip" href="#/m/${m.id}">${m.label}${m.status ? ` (${m.status})` : ""} →</a>`).join("")}` : ""}
+    ${more ? `<details class="more"><summary>More: code, charts and scores</summary>
+      <div class="tabs">
+        <button data-tab="code" class="active">Code</button>
+        <button data-tab="results">Results</button>
+      </div>
+      <div class="tab-body"></div></details>` : ""}`;
+  if (!more) return;
   const body = paper.querySelector(".tab-body");
   const tabs = paper.querySelectorAll(".tabs button");
   tabs.forEach(b => b.onclick = () => {
     tabs.forEach(x => x.classList.toggle("active", x === b));
     renderTab(p, b.dataset.tab, body);
   });
-  renderTab(p, "overview", body);
+  renderTab(p, "code", body);
 }
 
 // MODEL PAGES: short on purpose, the detail lives on GitHub
 function showModel(id) {
   const m = byId[id], p = m.project;
   const gh = f => `https://github.com/${p.repo}/blob/${p.branch || "main"}/${f}`;
-  crumbs.innerHTML = `<span>Projects</span><i>›</i><a href="#/p/${p.id}">${p.label}</a><i>›</i><span>${m.label}</span>`;
+  crumbs.innerHTML = `<span>Models</span><i>›</i><a href="#/p/${p.id}">${p.label}</a><i>›</i><span>${m.label}</span>`;
   paper.className = "paper project model";
   const t = m.metrics;
   paper.innerHTML = `
@@ -790,7 +828,6 @@ function showModel(id) {
     ${(m.code || []).map(f => `<a class="chip" href="${gh(f)}" target="_blank" rel="noopener">${f.split("/").pop()} ↗</a>`).join("")}
     <p class="repo-link"><a href="https://github.com/${p.repo}" target="_blank" rel="noopener">Full project on GitHub ↗</a></p>
     <footer class="chapter-foot">
-      ${m.topic && byId[m.topic] ? `<a class="chip" href="#/t/${m.topic}">My notes: ${byId[m.topic].label} →</a>` : ""}
       <a class="chip" href="#/p/${p.id}">Project page →</a>
     </footer>`;
 }
