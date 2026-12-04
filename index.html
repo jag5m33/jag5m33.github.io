@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Jag Sandhu</title>
-  <link rel="stylesheet" href="style.css?v=20261201a">
+  <link rel="stylesheet" href="style.css?v=20261204a">
   <!-- maths, and colour for code blocks -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
@@ -45,39 +45,45 @@
         </a>
         <a href="#/notes" class="door notes">
           <span class="door-title">Notes</span>
-          <span>My study notes, used by around 500 learners moving into data.</span>
+          <span>My study notes, used by 500+ learners moving into data.</span>
           <span class="go">Open →</span>
         </a>
       </section>
 
-      <section class="wins" aria-label="What I've achieved">
-        <article><b>6,000+</b><span>athlete samples screened</span>
-          <p>Rebuilt an unfinished analysis for UK Anti-Doping into a validated Python pipeline that King's College London's anti-doping lab still uses. It screens 6,000+ athlete samples so experts review only the few that two models agree on.</p></article>
-        <article><b>0.78 <small>vs 0.02</small></b><span>average precision</span>
-          <p>Ranked 99 known doping cases far above chance: average precision 0.78 vs 0.02.</p></article>
-        <article><b>~15</b><span>variables, delivered on time</span>
-          <p>Delivered about 15 new variables in R for regulatory submissions on a clinical trial contract, on time, each checked against independent reference data.</p></article>
-        <article><b>34% → 3%</b><span>explained, not assumed</span>
-          <p>Showed that a fall in severe US road accidents from 34% to 3% was a change of data supplier, not safer roads (7.7 million records).</p></article>
+      <h2 class="sq-h">Proven impact</h2>
+      <section class="squares" aria-label="Proven impact">
+        <button class="sq" type="button"><b>98%</b><span>less expert review</span>
+          <em class="more">6,000+ athlete samples cut to a top 100 shortlist, so experts review only the few that two models agree on.</em></button>
+        <button class="sq" type="button"><b>39×</b><span>better than chance at ranking known doping cases</span>
+          <em class="more">Ranked 99 known doping cases far above chance: average precision 0.78 vs 0.02.</em></button>
+        <button class="sq" type="button"><b>7.7M</b><span>road accident records cleaned</span>
+          <em class="more">Cleaned 7.7 million US road accident records in SQL and Python, removing 3,581 duplicates.</em></button>
+        <button class="sq" type="button"><b class="long">36% → 3%</b><span>explained, not assumed</span>
+          <em class="more">Showed that a fall in severe US road accidents from 36% to 3% was a change of data supplier, not safer roads.</em></button>
+        <button class="sq" type="button"><b>~15</b><span>regulatory variables, delivered on time</span>
+          <em class="more">Delivered about 15 new variables in R for regulatory submissions on a clinical trial contract, each checked against independent reference data.</em></button>
+        <button class="sq gold" type="button"><b>500+</b><span>learners using my notes</span>
+          <em class="more">My study notes, used by 500+ learners moving into data.</em></button>
       </section>
 
-      <section class="can">
-        <div>
-          <h2>What I can do for you</h2>
-          <p class="tools"><span>Python</span><span>SQL</span><span>R</span><span>Excel</span><span>Power BI</span><span>Databricks</span><span>MLflow</span></p>
-          <ul>
-            <li>Careful quality checks</li>
-            <li>Plain-English reporting for non-technical people</li>
-            <li>Machine learning, with deep learning and RAG in progress</li>
-          </ul>
-        </div>
-        <div>
-          <h2>Education</h2>
-          <p>MSc Applied Bioinformatics (Distinction), King's College London</p>
-        </div>
+      <h2 class="sq-h">Skills</h2>
+      <section class="tiles" aria-label="Skills">
+        <span class="tile">Python</span><span class="tile">SQL</span><span class="tile">R</span><span class="tile">Excel</span>
+        <span class="tile">Power BI</span><span class="tile">Databricks</span><span class="tile">MLflow</span>
+        <span class="tile bring">Careful quality checks</span><span class="tile bring">Plain-English reporting</span><span class="tile bring">Automated pipelines</span>
       </section>
 
-      <section id="about-more" class="about-more"></section>
+      <h2 class="sq-h">Education and how I work</h2>
+      <section class="row4" id="about-more">
+        <div class="card edu"><b>MSc Applied Bioinformatics</b><p>Distinction · King's College London</p></div>
+        <!-- the other cards come from about.md: one "## Title" and one line each -->
+      </section>
+
+      <h2 class="sq-h">Outside data</h2>
+      <section class="out" aria-label="Outside data">
+        <div><i>🏹</i>Archery</div><div><i>🏃</i>Marathons</div><div><i>🧁</i>Baking</div><div><i>🧩</i>Jigsaws</div>
+      </section>
+
       <p class="home-foot"><a href="#/">← Back to the globe</a></p>
     </main>
   </section>
@@ -89,7 +95,7 @@
   </nav>
   <p id="mode-note"></p>
   <svg id="map" preserveAspectRatio="xMidYMid meet"></svg>
-  <p id="map-hint">Click a title to open it · scroll to zoom, drag to move · click the centre sphere to go back to About me</p>
+  <p id="map-hint">Click a card or title to open it · scroll to zoom, drag to move · click the centre sphere to go back to About me</p>
   <div id="zoom" aria-label="Zoom">
     <button id="zoom-in" type="button" title="Zoom in">+</button>
     <button id="zoom-out" type="button" title="Zoom out">−</button>
@@ -113,8 +119,8 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-  <script src="orb.js?v=20261201a"></script>
-  <script src="script.js?v=20261201a"></script>
+  <script src="orb.js?v=20261204a"></script>
+  <script src="script.js?v=20261204a"></script>
 
   <!-- visitor stats (GoatCounter): counts every chapter and project page, not just the first load -->
   <script>

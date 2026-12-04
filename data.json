@@ -504,7 +504,7 @@
     {
       "id": "dope",
       "label": "Anti-doping anomaly detection",
-      "sub": "MSc project, with UK Anti-Doping",
+      "sub": "MSc project with UK Anti-Doping and WADA",
       "result": "Rebuilt an unfinished analysis for UK Anti-Doping into a validated Python pipeline that King's College London's anti-doping lab still uses. It screens 6,000+ athlete samples so experts review only the few that two models agree on. It ranked 99 known doping cases far above chance: average precision 0.78 vs 0.02.",
       "problem": "Experts can't review every athlete sample by hand. UK Anti-Doping and the lab need a short list of the samples most worth a closer look.",
       "did": [
@@ -517,7 +517,21 @@
         "Python"
       ],
       "private": "The code and data are confidential, so there is no public repository.",
-      "models": []
+      "models": [],
+      "headline": "98%",
+      "headline_sub": "less expert review",
+      "challenge": "6,000+ athlete samples, too many to review by hand, and a wrong flag could harm an innocent athlete.",
+      "did_short": [
+        "Merged 4 datasets from 6 lab platforms (ALCOA+)",
+        "Two models: logistic regression + autoencoder",
+        "Traced odd results to lab kit and batches; fixed the WADA score formula"
+      ],
+      "impact": "A top 100 shortlist; known cases ranked 39× better than chance (average precision 0.78 vs 0.02). The lab still uses the pipeline.",
+      "tags": [
+        "Python",
+        "Data quality",
+        "Anomaly detection"
+      ]
     },
     {
       "id": "elec",
@@ -641,7 +655,7 @@
           ]
         }
       ],
-      "result": "Picks out Christmas, bank holidays and the Beast from the East in 105,168 half-hourly records of GB electricity demand.",
+      "result": "Flags unusual days in 105,168 half-hourly records of GB electricity demand automatically, with no manual reruns. The flags are now being checked against known events: Christmas, bank holidays and the Beast from the East.",
       "problem": "Which days did Great Britain's electricity demand behave unusually, beyond its normal daily and weekly pattern? This helps grid planners spot and explain unusual demand.",
       "did": [
         "Loaded 105,168 half-hourly NESO demand records (2018 to 2023)",
@@ -655,6 +669,21 @@
         "Spark SQL",
         "Python",
         "MLflow"
+      ],
+      "headline": "105,168",
+      "headline_sub": "readings, checked automatically",
+      "challenge": "Spotting unusual national demand by hand in six years of half-hourly data is slow.",
+      "did_short": [
+        "Removed the daily and weekly cycles (MSTL)",
+        "Flagged unusual days with an isolation forest",
+        "Scheduled Databricks pipeline in PySpark, with data quality checks and MLflow"
+      ],
+      "impact": "Flags unusual days automatically, with no manual reruns; now being checked against Christmas, bank holidays and the Beast from the East.",
+      "tags": [
+        "PySpark",
+        "Databricks",
+        "MLflow",
+        "Time series"
       ]
     },
     {
@@ -809,7 +838,7 @@
           "code": []
         }
       ],
-      "result": "Showed that a fall in severe US road accidents from 34% to 3% was a change of data supplier, not safer roads. XGBoost then predicts severe accidents with F1 0.79 and PR-AUC 0.87 (vs a 0.34 baseline), using only data known before the crash.",
+      "result": "Showed that a fall in severe US road accidents from 36% to 3% was a change of data supplier, not safer roads. XGBoost then predicts severe accidents with F1 0.79 and PR-AUC 0.87 (vs a 0.34 baseline), using only data known before the crash.",
       "problem": "Which weather, time and road features predict a severe accident? The answer helps road authorities target warnings and resources.",
       "did": [
         "Cleaned 7.7 million records in Python and SQL, removing 3,581 duplicates",
@@ -824,6 +853,21 @@
         "XGBoost",
         "SQL",
         "Power BI"
+      ],
+      "headline": "36% → 3%",
+      "headline_sub": "a supplier change, not safer roads",
+      "challenge": "Severe accidents seemed to collapse, a finding that could steer the wrong road-safety decisions.",
+      "did_short": [
+        "Cleaned 7.7M records in SQL and Python, removing 3,581 duplicates",
+        "Kept the one consistent source (3.3M records)",
+        "XGBoost on pre-crash data, plus a Power BI dashboard"
+      ],
+      "impact": "Stopped a false \"roads got safer\" conclusion; finds severe crashes 2.6× better than chance (PR-AUC 0.87 vs 0.34).",
+      "tags": [
+        "SQL",
+        "Python",
+        "Power BI",
+        "XGBoost"
       ]
     },
     {
@@ -971,6 +1015,20 @@
         "scikit-learn",
         "MLflow",
         "SHAP"
+      ],
+      "headline": "0.82",
+      "headline_sub": "macro F1 · 80,000 clauses, 100 types",
+      "challenge": "Lawyers sort contract clauses by hand before they can review them.",
+      "did_short": [
+        "TF-IDF + logistic regression and Naive Bayes",
+        "Macro F1, because some types are rare",
+        "Runs tracked in MLflow"
+      ],
+      "impact": "A first-pass sort that speeds up legal review; most remaining errors are near-identical labels.",
+      "tags": [
+        "Python",
+        "NLP",
+        "MLflow"
       ]
     },
     {
@@ -987,18 +1045,50 @@
       "tools": [
         "SQL"
       ],
-      "models": []
+      "models": [],
+      "headline": "In progress",
+      "challenge": "Businesses asking real questions of their data.",
+      "did_short": [
+        "Joins, CTEs and window functions across multi-table case studies"
+      ],
+      "tags": [
+        "SQL"
+      ]
     },
     {
-      "id": "wadarag",
-      "label": "WADA Code assistant",
-      "tag": "COMING NEXT",
-      "soon": true,
-      "result": "A question-answering assistant for the World Anti-Doping Code, built with retrieval-augmented generation (RAG).",
+      "id": "aeflow",
+      "label": "NHS A&E flow: South Yorkshire",
+      "tag": "CURRENTLY BUILDING",
+      "repo": "jag5m33/ae_flow",
+      "headline": "In progress",
+      "challenge": "A stretched NHS analytics team needs a monthly A&E picture that refreshes itself and flags data problems before anyone reports on it.",
+      "did_short": [
+        "Public NHS England monthly A&E data for Barnsley, Doncaster, Rotherham and Sheffield",
+        "One-command refresh in Python",
+        "A data quality log and a Power BI page"
+      ],
+      "tags": [
+        "Python",
+        "Power BI",
+        "Data quality",
+        "NHS data"
+      ],
+      "result": "In progress. Results will be added when the project is finished.",
+      "problem": "A stretched NHS analytics team needs a monthly A&E picture that refreshes itself and flags data problems before anyone reports on it.",
+      "did": [
+        "Public NHS England monthly A&E data for Barnsley, Doncaster, Rotherham and Sheffield",
+        "One-command refresh in Python",
+        "A data quality log",
+        "A Power BI page"
+      ],
       "tools": [
         "Python",
-        "LLMs",
-        "RAG"
+        "Power BI"
+      ],
+      "uses": [
+        "cleaning",
+        "profiling",
+        "autocorr"
       ],
       "models": []
     }

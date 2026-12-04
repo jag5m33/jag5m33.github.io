@@ -150,10 +150,7 @@ function buildIndex() {
     : `<li class="${n.soon ? "soon" : ""}"><a href="#/t/${n.id}"><span class="num">${n.num}</span>${n.label}${n.soon ? " <em>(coming up soon)</em>" : ""}</a></li>`).join("");
   const head = `<header><button type="button" id="index-back">← About me</button><h1>${mode === "models" ? "Models" : "Notes"}</h1></header>`;
   if (mode === "models") {
-    box.innerHTML = head + `<p class="index-note">${data.models.note}</p>` + data.projects.map(p => `
-      <a class="proj-card${p.soon ? " soon" : ""}" href="#/p/${p.id}">
-        <strong>${p.label}</strong>${p.tag ? `<span class="tag">${p.tag.toLowerCase()}</span>` : ""}
-        <span>${p.result}</span></a>`).join("");
+    box.innerHTML = head + `<p class="index-note">${data.models.note}</p>` + data.projects.map(p => cardHTML(p, false)).join("");
   } else {
     box.innerHTML = head + `<p class="index-note">${NOTES_LINE}</p>
       ${data.tree.map(t => `<h3 class="top">${t.label}</h3><ol>${list(t.children)}</ol>`).join("")}
@@ -163,7 +160,7 @@ function buildIndex() {
   box.dataset.built = mode;
   document.getElementById("index-back").onclick = () => go("#/about");
 }
-const NOTES_LINE = "My study notes, used by around 200 learners moving into data.";
+const NOTES_LINE = "My study notes, used by 500+ learners moving into data.";
 
 // take the map off the screen (it is rebuilt when it is next opened)
 function clearMap() {
@@ -223,6 +220,7 @@ function miniMap(hub, inward) {
 
 function layout() {
   const pos = { centre: { x: 0, y: 0, r: 0 } };
+  if (mode === "models") return cardLayout(pos);
 
   // size every mini map first, then pick a ring big enough to fit them side by side
   // a closed map only needs room for its title; the open one needs its full size
@@ -250,6 +248,34 @@ function layout() {
   });
   pos.ringR = RING_R;
   return pos;
+}
+
+// the Models map: project cards in two rows, the top row above me, the bottom row below.
+// Each card's anchor point sits near the centre; the card grows away from it.
+const CARD_W = 300, CARD_GAP = 40, CARD_Y = 90;
+function cardLayout(pos) {
+  const n = clusters.length, cols = Math.ceil(n / 2);
+  clusters.forEach((p, i) => {
+    const top = i < cols, col = top ? i : i - cols, inRow = top ? cols : n - cols;
+    const x = (col - (inRow - 1) / 2) * (CARD_W + CARD_GAP);
+    const y = top ? -CARD_Y : CARD_Y;
+    pos[p.id] = { x, y, r: Math.hypot(x, y), up: top };
+  });
+  pos.ringR = 300;
+  return pos;
+}
+
+// one project as a card: headline number, title, challenge, what I did, impact, tags
+function cardHTML(p, onMap) {
+  return `<div class="pcard${p.soon ? " soon" : ""}${onMap ? " on-map" : ""}">
+    <div class="metric">${p.headline || ""}${p.headline_sub ? `<small>${p.headline_sub}</small>` : ""}</div>
+    <h3>${p.label}</h3>${p.tag ? `<p class="ptag">${p.tag.toLowerCase()}</p>` : ""}
+    ${p.challenge ? `<div class="lab">Challenge</div><p>${p.challenge}</p>` : ""}
+    ${(p.did_short || []).length ? `<div class="lab">What I did</div><ul>${p.did_short.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
+    ${p.impact ? `<div class="lab">Impact</div><p class="impact">${p.impact}</p>` : ""}
+    ${(p.tags || []).length ? `<div class="ptags">${p.tags.map(t => `<span>${t}</span>`).join("")}</div>` : ""}
+    <a class="open" href="#/p/${p.id}">Open project →</a>
+  </div>`;
 }
 
 // the lines of the current map (notes lead into models from the note pages, not on the map)
@@ -299,6 +325,7 @@ function makeNode(id, p) {
   if (n.status) cls.push("pending");
   const g = el("g", { class: cls.join(" ") });
 
+  if (n.type === "project" && mode === "models") return makeCard(id, g, p);
   const r = { centre: 42, branch: n.depth === 1 ? 16 : 9, leaf: 6.5, hub: 16, project: 11, model: 7, ops: 16, tool: 7 }[n.type];
   if (n.type === "centre") {
     g.append(el("circle", { r, class: "hit" }));       // dark disc behind, and the click target
@@ -318,6 +345,29 @@ function makeNode(id, p) {
   g.addEventListener("mouseenter", () => focus(id, true));
   g.addEventListener("mouseleave", () => focus(id, false));
   layers.nodes.append(g);
+  return g;
+}
+
+// a project card: a foreignObject holding the HTML card, above or below its anchor dot
+function makeCard(id, g, p) {
+  const n = byId[id];
+  g.dataset.r = 6;
+  g.append(el("circle", { r: 6 }));
+  const fo = el("foreignObject", { x: -CARD_W / 2, width: CARD_W, height: 1000 });
+  fo.innerHTML = `<div xmlns="http://www.w3.org/1999/xhtml">${cardHTML(n, true)}</div>`;
+  g.append(fo);
+  layers.nodes.append(g);
+  const h = fo.firstElementChild.offsetHeight || 420;
+  n._cardH = h;
+  fo.setAttribute("height", h + 4);
+  fo.setAttribute("y", p.up ? -h - 10 : 10);
+  g.addEventListener("click", e => {
+    e.stopPropagation();
+    if (dragged) return;
+    if (!e.target.closest("a")) go("#/p/" + id);
+  });
+  g.addEventListener("mouseenter", () => focus(id, true));
+  g.addEventListener("mouseleave", () => focus(id, false));
   return g;
 }
 
@@ -408,6 +458,11 @@ function fitBox(ids, pad = 30) {
     const n = byId[id], p = view[id] ? view[id].p : null;
     if (!p) return;
     xs.push(p.x); ys.push(p.y);
+    if (n.type === "project" && mode === "models") {
+      const h = n._cardH || 420;
+      xs.push(p.x - CARD_W / 2, p.x + CARD_W / 2); ys.push(p.up ? p.y - h - 10 : p.y + h + 10);
+      return;
+    }
     if (p.hx != null && n.type !== "branch" && n.type !== "project") {     // radial label: where it ends
       const len = 16 + labelText(n).length * CHAR_W, dx = p.x - p.hx, dy = p.y - p.hy, d = Math.hypot(dx, dy) || 1;
       xs.push(p.x + dx / d * len); ys.push(p.y + dy / d * len);
@@ -660,17 +715,30 @@ async function route() {
   else showProject(id);
 }
 
-// the bottom of the About page ("How I work", "Outside data") is written in about.md
+// "How I work" cards on the About page come from about.md: each "## Title" plus one line
 (async function loadAboutMore() {
   const box = document.getElementById("about-more");
   try {
     const r = await fetch("about.md", { cache: "no-cache" });
     if (!r.ok) throw new Error(r.status);
     const src = await r.text();
-    await ready;
-    box.innerHTML = renderMarkdown(src);
-  } catch (e) { box.innerHTML = ""; }
+    src.split(/^## /m).slice(1).forEach(part => {
+      const [title, ...rest] = part.trim().split("\n");
+      const c = document.createElement("div");
+      c.className = "card";
+      c.innerHTML = `<h4></h4><p></p>`;
+      c.querySelector("h4").textContent = title.trim();
+      c.querySelector("p").textContent = rest.join(" ").trim();
+      box.append(c);
+    });
+  } catch (e) { /* the Education card still shows */ }
 })();
+// impact squares: the full sentence shows on hover, or on tap on a phone
+document.querySelectorAll("#home .sq").forEach(b => b.addEventListener("click", () => {
+  const was = b.classList.contains("show");
+  document.querySelectorAll("#home .sq.show").forEach(x => x.classList.remove("show"));
+  if (!was) b.classList.add("show");
+}));
 document.getElementById("about-link").addEventListener("click", e => e.stopPropagation());
 
 window.addEventListener("hashchange", route);
