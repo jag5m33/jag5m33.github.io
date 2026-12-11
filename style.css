@@ -339,6 +339,15 @@ body.map-open.list-mode #index {
   font-size: 14px; letter-spacing: .04em; text-decoration: none;
 }
 #about-link:hover { background: rgba(232, 200, 114, .15); }
+/* Download CV: on the Models and Notes maps, left of About me */
+#cv-link {
+  position: fixed; top: 18px; right: 122px; z-index: 10;
+  padding: 7px 14px; border-radius: 18px; font-size: 14px; font-weight: bold; text-decoration: none;
+  background: var(--gold); color: #1c1c33; border: 1px solid var(--gold);
+  opacity: 0; pointer-events: none; transition: opacity .4s;
+}
+#cv-link:hover { background: #f0d68e; }
+body.map-open:not(.home-open) #cv-link { opacity: 1; pointer-events: auto; }
 
 /* =====================================================================
    MINI MIND MAPS: a hub per subject, the Models map, the AI map
@@ -523,3 +532,7 @@ body.map-open.list-mode #index { padding-top: 66px; }
 .pcard .open { display: block; text-align: right; margin-top: 10px; color: var(--teal); font-size: 13px; text-decoration: none; }
 .pcard .open:hover { text-decoration: underline; }
 #index .pcard { margin: 12px 0; }
+@media (max-width: 640px) {
+  #cv-link { top: 60px; right: 18px; }
+  body.map-open.list-mode #index { padding-top: 104px; }
+}
