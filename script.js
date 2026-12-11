@@ -252,16 +252,43 @@ function layout() {
 
 // the Models map: project cards in two rows, the top row above me, the bottom row below.
 // Each card's anchor point sits near the centre; the card grows away from it.
-const CARD_W = 300, CARD_GAP = 40, CARD_Y = 90;
+const CARD_W = 300, CARD_GAP = 26, CARD_ASPECT = 1.45, CENTRE_CLEAR = 80;
+
+// how tall each card is, measured once off-screen with the real styles
+function cardHeight(p) {
+  if (p._cardH) return p._cardH;
+  const box = document.createElement("div");
+  box.style.cssText = `position:absolute;left:-9999px;top:0;width:${CARD_W}px;visibility:hidden`;
+  box.innerHTML = cardHTML(p, true);
+  document.body.append(box);
+  p._cardH = box.offsetHeight || 420;
+  box.remove();
+  return p._cardH;
+}
+
+// the Models map: cards spread evenly round an oval, left and right of me as well as above and below.
+// The oval grows until no two cards touch and none covers the centre sphere.
 function cardLayout(pos) {
-  const n = clusters.length, cols = Math.ceil(n / 2);
-  clusters.forEach((p, i) => {
-    const top = i < cols, col = top ? i : i - cols, inRow = top ? cols : n - cols;
-    const x = (col - (inRow - 1) / 2) * (CARD_W + CARD_GAP);
-    const y = top ? -CARD_Y : CARD_Y;
-    pos[p.id] = { x, y, r: Math.hypot(x, y), up: top };
+  const n = clusters.length;
+  const start = n % 2 ? -90 : 0;                         // even: a card on each side; odd: one on top
+  const hs = clusters.map(p => cardHeight(p) / 2), hw = CARD_W / 2;
+  const boxesAt = s => clusters.map((p, i) => {
+    const a = rad(start + i * 360 / n);
+    return { x: s * CARD_ASPECT * Math.cos(a), y: s * Math.sin(a), hw, hh: hs[i] };
   });
-  pos.ringR = 300;
+  const clash = (a, b) => Math.abs(a.x - b.x) < a.hw + b.hw + CARD_GAP && Math.abs(a.y - b.y) < a.hh + b.hh + CARD_GAP;
+  const ok = bs => bs.every((a, i) =>
+    Math.abs(a.x) > a.hw + CENTRE_CLEAR || Math.abs(a.y) > a.hh + CENTRE_CLEAR) &&
+    bs.every((a, i) => bs.every((b, j) => j <= i || !clash(a, b)));
+  let s = 150;
+  while (!ok(boxesAt(s)) && s < 3000) s += 10;
+  boxesAt(s).forEach((b, i) => {
+    // the dot (and the thread from me) sits on the card's edge nearest the centre
+    const t = Math.min(b.hw / (Math.abs(b.x) || 1e-9), b.hh / (Math.abs(b.y) || 1e-9), 1);
+    const ax = b.x - b.x * t, ay = b.y - b.y * t;
+    pos[clusters[i].id] = { x: ax, y: ay, r: Math.hypot(ax, ay), fx: b.x - b.hw - ax, fy: b.y - b.hh - ay, h: b.hh * 2 };
+  });
+  pos.ringR = s;
   return pos;
 }
 
@@ -271,7 +298,7 @@ function cardHTML(p, onMap) {
     <div class="metric">${p.headline || ""}${p.headline_sub ? `<small>${p.headline_sub}</small>` : ""}</div>
     <h3>${p.label}</h3>${p.tag ? `<p class="ptag">${p.tag.toLowerCase()}</p>` : ""}
     ${p.challenge ? `<div class="lab">Challenge</div><p>${p.challenge}</p>` : ""}
-    ${(p.did_short || []).length ? `<div class="lab">What I did</div><ul>${p.did_short.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
+    ${(p.did_short || []).length ? `<div class="lab">${p.did_label || "What I did"}</div><ul>${p.did_short.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}
     ${p.impact ? `<div class="lab">Impact</div><p class="impact">${p.impact}</p>` : ""}
     ${(p.tags || []).length ? `<div class="ptags">${p.tags.map(t => `<span>${t}</span>`).join("")}</div>` : ""}
     <a class="open" href="#/p/${p.id}">Open project →</a>
@@ -353,14 +380,10 @@ function makeCard(id, g, p) {
   const n = byId[id];
   g.dataset.r = 6;
   g.append(el("circle", { r: 6 }));
-  const fo = el("foreignObject", { x: -CARD_W / 2, width: CARD_W, height: 1000 });
+  const fo = el("foreignObject", { x: p.fx, y: p.fy, width: CARD_W, height: p.h + 4 });
   fo.innerHTML = `<div xmlns="http://www.w3.org/1999/xhtml">${cardHTML(n, true)}</div>`;
   g.append(fo);
   layers.nodes.append(g);
-  const h = fo.firstElementChild.offsetHeight || 420;
-  n._cardH = h;
-  fo.setAttribute("height", h + 4);
-  fo.setAttribute("y", p.up ? -h - 10 : 10);
   g.addEventListener("click", e => {
     e.stopPropagation();
     if (dragged) return;
@@ -459,8 +482,7 @@ function fitBox(ids, pad = 30) {
     if (!p) return;
     xs.push(p.x); ys.push(p.y);
     if (n.type === "project" && mode === "models") {
-      const h = n._cardH || 420;
-      xs.push(p.x - CARD_W / 2, p.x + CARD_W / 2); ys.push(p.up ? p.y - h - 10 : p.y + h + 10);
+      xs.push(p.x + p.fx, p.x + p.fx + CARD_W); ys.push(p.y + p.fy, p.y + p.fy + p.h);
       return;
     }
     if (p.hx != null && n.type !== "branch" && n.type !== "project") {     // radial label: where it ends

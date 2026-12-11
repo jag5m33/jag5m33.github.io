@@ -655,7 +655,7 @@
           ]
         }
       ],
-      "result": "Flags unusual days in 105,168 half-hourly records of GB electricity demand automatically, with no manual reruns. The flags are now being checked against known events: Christmas, bank holidays and the Beast from the East.",
+      "result": "Picks out Christmas, bank holidays and the Beast from the East in 105,168 half-hourly records of GB electricity demand, with no manual reruns.",
       "problem": "Which days did Great Britain's electricity demand behave unusually, beyond its normal daily and weekly pattern? This helps grid planners spot and explain unusual demand.",
       "did": [
         "Loaded 105,168 half-hourly NESO demand records (2018 to 2023)",
@@ -678,7 +678,7 @@
         "Flagged unusual days with an isolation forest",
         "Scheduled Databricks pipeline in PySpark, with data quality checks and MLflow"
       ],
-      "impact": "Flags unusual days automatically, with no manual reruns; now being checked against Christmas, bank holidays and the Beast from the East.",
+      "impact": "Picks out Christmas, bank holidays and the Beast from the East with no manual reruns.",
       "tags": [
         "PySpark",
         "Databricks",
@@ -1058,14 +1058,13 @@
     {
       "id": "aeflow",
       "label": "NHS A&E flow: South Yorkshire",
-      "tag": "CURRENTLY BUILDING",
       "repo": "jag5m33/ae_flow",
-      "headline": "In progress",
+      "headline": "73.7%",
       "challenge": "A stretched NHS analytics team needs a monthly A&E picture that refreshes itself and flags data problems before anyone reports on it.",
       "did_short": [
-        "Public NHS England monthly A&E data for Barnsley, Doncaster, Rotherham and Sheffield",
-        "One-command refresh in Python",
-        "A data quality log and a Power BI page"
+        "One-command monthly refresh in Python: 5 trusts, 24 months of NHS England data",
+        "6 automatic data quality checks, logged every run",
+        "Power BI dashboard, validated against NHS England's published England total (73.97% vs 74.0%)"
       ],
       "tags": [
         "Python",
@@ -1073,13 +1072,13 @@
         "Data quality",
         "NHS data"
       ],
-      "result": "In progress. Results will be added when the project is finished.",
-      "problem": "A stretched NHS analytics team needs a monthly A&E picture that refreshes itself and flags data problems before anyone reports on it.",
+      "result": "73.7% of A&E attendances across Barnsley, Doncaster, Rotherham and Sheffield were seen within 4 hours in Nov 2025 to Oct 2026, up 1.2 points: 3,458 fewer people waiting over 4 hours, even though attendances rose 2.6%. But 12+ hour waits for a bed rose 64% (2,117 to 3,478), and 83% of that rise was at one trust. The pressure is bed flow and discharge, not front-door triage.",
+      "problem": "Urgent and emergency care analysts and planners need the same view every month without rebuilding it by hand: are we on track for the 82% 4-hour target, trust by trust, and where is the pressure building?",
       "did": [
-        "Public NHS England monthly A&E data for Barnsley, Doncaster, Rotherham and Sheffield",
-        "One-command refresh in Python",
-        "A data quality log",
-        "A Power BI page"
+        "Cleaned every monthly NHS England CSV for the 5 trusts in one Python script",
+        "Ran 6 data quality checks (duplicates, missing months, impossible values, changing A&E types, revised files) and logged the results",
+        "Built a Power BI dashboard and validated the England total against NHS England's published figure (73.97% vs 74.0%)",
+        "Tested whether next month can be forecast: ridge regression (2.45 points error) did not beat \"same month last year\" (2.08 points)"
       ],
       "tools": [
         "Python",
@@ -1089,6 +1088,48 @@
         "cleaning",
         "profiling",
         "autocorr"
+      ],
+      "models": [],
+      "headline_sub": "seen within 4 hours, up 1.2 points",
+      "impact": "3,458 fewer people waited over 4 hours, but 12+ hour waits for a bed rose 64%: the pressure is getting patients into a bed, not seen."
+    },
+    {
+      "id": "activelives",
+      "label": "Sport England: who is Active Lives leaving behind?",
+      "tag": "CURRENTLY BUILDING",
+      "headline": "In progress",
+      "challenge": "If Sport England had one more pound to spend on getting people active, which group would it reach the most inactive people in, and which activity gap is closing slowest?",
+      "did_label": "The plan",
+      "did_short": [
+        "One tidy table from Sport England's Active Lives Adult Survey releases, with a data quality log",
+        "Size and speed of each gap: affluence, disability, age, gender, ethnicity",
+        "A one-page Tableau Public dashboard and a short memo"
+      ],
+      "tags": [
+        "Python",
+        "SQL",
+        "Tableau",
+        "Survey data"
+      ],
+      "result": "In progress. Results will be added when the project is finished.",
+      "problem": "If Sport England had one more pound to spend on getting people active, which group would it reach the most inactive people in, and which activity gap is closing slowest?",
+      "did": [
+        "Build one tidy table from the published Active Lives Adult Survey tables, across several releases",
+        "Keep a data quality log: renamed categories, methodology changes, COVID-period years, suppressed cells, confidence intervals",
+        "Measure each gap in percentage points and in numbers of inactive people, and how fast it is changing",
+        "Build a one-page Tableau Public dashboard and a half-page memo with findings and one recommendation"
+      ],
+      "tools": [
+        "Python",
+        "SQL",
+        "Tableau Public"
+      ],
+      "uses": [
+        "descriptive",
+        "ci",
+        "profiling",
+        "cleaning",
+        "vartypes"
       ],
       "models": []
     }
